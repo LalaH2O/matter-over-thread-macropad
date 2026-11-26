@@ -1,7 +1,7 @@
 # Matter over thread compatible macropad
 
 # WIP
-
+** Currently waiting for the pcb **
 A macropad that connects to your computer and your homeassistant. 
 
 Parts:
