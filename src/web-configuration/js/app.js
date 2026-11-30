@@ -48,55 +48,80 @@ function createBoxCard(index) {
 
   const number = document.createElement("span");
   number.className = "box-number";
-  number.textContent = `BUTTON ${String(index + 1).padStart(2, "0")}`;
+  number.textContent = String(index + 1).padStart(2, "0");
 
-  const checkboxId = `homeassistant-${index + 1}`;
-  const checkboxLabel = document.createElement("label");
-  checkboxLabel.className = "checkbox-field";
-  checkboxLabel.htmlFor = checkboxId;
-
-  const checkbox = document.createElement("input");
-  checkbox.id = checkboxId;
-  checkbox.name = "Homeassistant";
-  checkbox.type = "checkbox";
-
-  const checkboxText = document.createElement("span");
-  checkboxText.textContent = "Homeassistant";
-  checkboxLabel.append(checkbox, checkboxText);
-  checkbox.addEventListener("change", () => setDirty(true));
+  const homeassistantToggle = document.createElement("button");
+  homeassistantToggle.className = "button button-secondary assignment-control homeassistant-toggle";
+  homeassistantToggle.type = "button";
+  homeassistantToggle.name = "Homeassistant";
+  homeassistantToggle.setAttribute("aria-label", `Toggle Home Assistant for button ${index + 1}`);
+  homeassistantToggle.setAttribute("aria-pressed", "false");
+  homeassistantToggle.title = "Home Assistant";
+  const matterIcon = document.createElement("span");
+  matterIcon.className = "matter-icon";
+  matterIcon.setAttribute("aria-hidden", "true");
+  homeassistantToggle.append(matterIcon);
+  homeassistantToggle.addEventListener("click", () => {
+    const enabled = homeassistantToggle.getAttribute("aria-pressed") !== "true";
+    homeassistantToggle.setAttribute("aria-pressed", String(enabled));
+    setDirty(true);
+  });
 
   const keyId = `key-identifier-${index + 1}`;
-  const keyLabel = document.createElement("label");
+  const keyLabel = document.createElement("div");
   keyLabel.className = "text-field";
-  keyLabel.htmlFor = keyId;
-  keyLabel.append(document.createTextNode("Key identifier"));
+  const keyLabelRow = document.createElement("div");
+  keyLabelRow.className = "key-label-row";
+  const keyLabelText = document.createElement("label");
+  keyLabelText.htmlFor = keyId;
+  keyLabelText.textContent = "Key identifier";
+
+  const keyHelp = document.createElement("span");
+  keyHelp.className = "key-help-wrap";
+  const keyHelpButton = document.createElement("button");
+  keyHelpButton.className = "key-help";
+  keyHelpButton.type = "button";
+  keyHelpButton.textContent = "i";
+  keyHelpButton.setAttribute("aria-label", "Help for key identifiers");
+  keyHelpButton.setAttribute("aria-describedby", `key-help-tooltip-${index + 1}`);
+  const keyHelpTooltip = document.createElement("span");
+  keyHelpTooltip.id = `key-help-tooltip-${index + 1}`;
+  keyHelpTooltip.className = "key-help-tooltip";
+  keyHelpTooltip.setAttribute("role", "tooltip");
+  keyHelpTooltip.textContent = "Use KeyboardEvent.code values (case-sensitive), e.g. KeyA, Digit1, Enter, Space, ArrowUp, Escape, or F1. Supported groups include letters, digits, F1–F24, modifiers, navigation, punctuation, and numpad keys. Capture records the code automatically.";
+  keyHelp.append(keyHelpButton, keyHelpTooltip);
+  const alignKeyHelpTooltip = () => {
+    keyHelpTooltip.classList.remove("align-right");
+    if (keyHelpTooltip.getBoundingClientRect().right > window.innerWidth - 8) {
+      keyHelpTooltip.classList.add("align-right");
+    }
+  };
+  keyHelpButton.addEventListener("pointerenter", alignKeyHelpTooltip);
+  keyHelpButton.addEventListener("focus", alignKeyHelpTooltip);
+  keyLabelRow.append(keyLabelText, keyHelp);
+  keyLabel.append(keyLabelRow);
 
   const keyInput = document.createElement("input");
   keyInput.id = keyId;
   keyInput.name = "Key identifier";
   keyInput.type = "text";
-  keyInput.placeholder = "e.g. KeyA or Enter";
   keyInput.autocomplete = "off";
   keyInput.spellcheck = false;
   keyInput.maxLength = 16;
-  keyInput.setAttribute("aria-describedby", `key-error-${index + 1}`);
   keyInput.addEventListener("input", () => {
     keyInput.value = keyInput.value.trim();
-    const error = card.querySelector(".key-error");
     setDirty(true);
     try {
       validateKeyIdentifier(keyInput.value);
       keyInput.removeAttribute("aria-invalid");
-      error.textContent = "";
-    } catch (validationError) {
+    } catch {
       keyInput.setAttribute("aria-invalid", "true");
-      error.textContent = validationError.message;
     }
   });
   const keyCaptureRow = document.createElement("div");
   keyCaptureRow.className = "key-capture-row";
   const captureButton = document.createElement("button");
-  captureButton.className = "button button-secondary capture-button";
+  captureButton.className = "button button-secondary assignment-control capture-button";
   captureButton.type = "button";
   captureButton.textContent = "Capture";
   captureButton.setAttribute("aria-label", `Capture key for button ${index + 1}`);
@@ -104,22 +129,20 @@ function createBoxCard(index) {
   keyCaptureRow.append(keyInput, captureButton);
   keyLabel.append(keyCaptureRow);
 
-  const keyError = document.createElement("span");
-  keyError.id = `key-error-${index + 1}`;
-  keyError.className = "key-error";
-  keyError.setAttribute("role", "alert");
-  keyLabel.append(keyError);
-
   const testAction = document.createElement("button");
-  testAction.className = "button button-secondary test-button";
+  testAction.className = "button button-secondary assignment-control test-button";
   testAction.type = "button";
   testAction.disabled = true;
   testAction.textContent = "Test";
   testAction.setAttribute("aria-label", `Test button ${index + 1}`);
   testAction.addEventListener("click", () => testButton(index + 1));
 
-  header.append(number, testAction);
-  card.append(header, checkboxLabel, keyLabel);
+  const actions = document.createElement("div");
+  actions.className = "box-card-actions";
+  actions.append(homeassistantToggle, testAction);
+
+  header.append(number, actions);
+  card.append(header, keyLabel);
   return card;
 }
 
@@ -263,7 +286,7 @@ function getBoxStates() {
     const keyIdentifier = validateKeyIdentifier(keyInput.value.trim());
     keyInput.value = keyIdentifier;
     return {
-      homeassistant: card.querySelector('[name="Homeassistant"]').checked,
+      homeassistant: card.querySelector('[name="Homeassistant"]').getAttribute("aria-pressed") === "true",
       keyIdentifier,
     };
   });
@@ -277,10 +300,9 @@ function setBoxStates(states) {
   states.forEach((state, index) => {
     const card = boxGrid.querySelector(`[data-box-index="${index}"]`);
     const keyInput = card.querySelector('[name="Key identifier"]');
-    card.querySelector('[name="Homeassistant"]').checked = state.homeassistant;
+    card.querySelector('[name="Homeassistant"]').setAttribute("aria-pressed", String(state.homeassistant));
     keyInput.value = state.keyIdentifier;
     keyInput.removeAttribute("aria-invalid");
-    card.querySelector(".key-error").textContent = "";
   });
   setDirty(false);
 }

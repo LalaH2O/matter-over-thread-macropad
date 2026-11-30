@@ -22,3 +22,5 @@ The UI also exposes overridable callback functions:
 - `onDisconnect()` is called when Disconnect is used.
 
 These callbacks default to the serial behavior described above. Assigning replacement functions to `window.onSave`, `window.onTest`, `window.onConnect`, or `window.onDisconnect` in the browser console customizes their behavior.
+
+The Matter icon in the button toggles is from [selfhst/icons](https://github.com/selfhst/icons), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: [matter.svg](https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/matter.svg).
